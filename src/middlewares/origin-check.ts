@@ -9,7 +9,7 @@ const unsafeMethods = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
  * Rejects cross-origin requests on state-changing methods when the request
  * carries an `Origin` that does not match the configured app origin.
  *
- * This is defense-in-depth on top of `SameSite=Lax`: browsers attach an `Origin`
+ * This is defense-in-depth on top of `SameSite=Strict`: browsers attach an `Origin`
  * header on unsafe requests, so a mismatch here is a strong signal of CSRF.
  * Requests without an `Origin` (e.g. curl, server-to-server) are allowed through.
  */

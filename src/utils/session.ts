@@ -69,7 +69,7 @@ export const verifySession = (token: string): SessionPayload | undefined => {
  */
 export const sessionCookieOptions = (): CookieOptions => ({
   httpOnly: true,
-  sameSite: 'lax',
+  sameSite: 'strict',
   secure: config.env !== 'local',
   maxAge: config.session.ttlSeconds * 1000,
   path: '/',
