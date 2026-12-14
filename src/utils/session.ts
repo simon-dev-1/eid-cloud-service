@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 
 import { config } from '../config.js';
 
-import type { CookieOptions } from 'express';
+import type { CookieOptions, Response } from 'express';
 
 export interface SessionPayload {
   vaultId: string;
@@ -64,13 +64,29 @@ export const verifySession = (token: string): SessionPayload | undefined => {
 };
 
 /**
+ * Cookie attributes shared by both the "set" and "clear" operations, so the cookie
+ * is always removed with the same path/secure/sameSite settings it was issued with.
+ */
+const baseSessionCookieOptions = (): CookieOptions => ({
+  httpOnly: true,
+  sameSite: 'strict',
+  secure: config.env !== 'local',
+  path: '/',
+});
+
+/**
  * Centralized cookie attributes for the session cookie. Kept in one place so the
  * httpOnly/secure/sameSite settings cannot drift between handlers.
  */
 export const sessionCookieOptions = (): CookieOptions => ({
-  httpOnly: true,
-  sameSite: 'strict',
-  secure: config.env !== 'local',
+  ...baseSessionCookieOptions(),
   maxAge: config.session.ttlSeconds * 1000,
-  path: '/',
 });
+
+/**
+ * Clears the session cookie on the response (used by the logout endpoint). The
+ * token itself is stateless, so "logout" means telling the browser to drop it.
+ */
+export const clearSessionCookie = (response: Response): void => {
+  response.clearCookie(config.session.cookieName, baseSessionCookieOptions());
+};
