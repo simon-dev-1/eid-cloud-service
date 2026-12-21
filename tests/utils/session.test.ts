@@ -1,10 +1,10 @@
-import { beforeAll, describe, expect, it } from '@jest/globals';
+import { beforeEach, describe, expect, it } from '@jest/globals';
 
 import { setConfig } from '../../src/config.ts';
-import { signSession, verifySession } from '../../src/utils/session.ts';
+import { sessionCookieOptions, signSession, verifySession } from '../../src/utils/session.ts';
 import { testConfig } from '../test-utils.ts';
 
-beforeAll(() => {
+beforeEach(() => {
   setConfig({
     ...testConfig,
     session: { ...testConfig.session, secret: 'test-secret', ttlSeconds: 60 },
@@ -18,6 +18,25 @@ describe('session', () => {
     const payload = verifySession(token);
 
     expect(payload?.vaultId).toBe('vault-123');
+  });
+
+  it('uses the configured TTL for token expiry and cookie maxAge', () => {
+    const before = Math.floor(Date.now() / 1000);
+    const token = signSession('vault-123');
+    const after = Math.floor(Date.now() / 1000);
+    const [encodedPayload] = token.split('.');
+    const payload = JSON.parse(Buffer.from(encodedPayload, 'base64url').toString('utf8')) as {
+      exp: number;
+    };
+
+    expect(payload.exp).toBeGreaterThanOrEqual(before + 60);
+    expect(payload.exp).toBeLessThanOrEqual(after + 60);
+    expect(sessionCookieOptions()).toMatchObject({
+      httpOnly: true,
+      sameSite: 'strict',
+      path: '/',
+      maxAge: 60_000,
+    });
   });
 
   it('rejects a tampered signature', () => {

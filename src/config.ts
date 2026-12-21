@@ -103,7 +103,7 @@ const envSchema = z.object({
   // `migrate` service) can load config without them. `validateConfig()` enforces
   // their presence/strength when the API actually starts.
   SESSION_SECRET: z.string().default(''),
-  SESSION_TTL_SECONDS: z.coerce.number().int().positive().default(1800),
+  SESSION_TTL_SECONDS: z.coerce.number().int().positive().default(600),
   SESSION_COOKIE_NAME: z.string().min(1).default('eid_session'),
 
   SERVER_KEK: z.string().default(''),
