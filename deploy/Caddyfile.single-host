@@ -21,6 +21,11 @@
 		reverse_proxy verifier-service:8080
 	}
 
+	# Swagger UI served by the API.
+	handle /docs* {
+		reverse_proxy api:3000
+	}
+
 	# SPA fallback.
 	handle {
 		reverse_proxy portal:80
