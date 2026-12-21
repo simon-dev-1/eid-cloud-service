@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       build:
-        description: "Optional build tag override. Empty = derive <branch>-<sha> from the selected ref."
+        description: "Optional image tag override (shared tag: branch name or 'latest'). Empty = use the branch name (slashes → dashes)."
         type: string
         required: false
         default: ""
@@ -24,10 +24,12 @@ jobs:
             set -euo pipefail
             cd /opt/eid-cloud
 
-            # The ref selected in "Run workflow from" provides both the deploy
-            # files source and (when no override is given) the image tag.
+            # The ref selected in "Run workflow from" provides the deploy files
+            # source and (when no override is given) the image tag. The tag is the
+            # branch name (slashes → dashes), which is the SAME across both the api
+            # and portal repos — unlike a commit SHA, which differs per repo.
             BRANCH="${{ github.ref_name }}"
-            SHA="${{ github.sha }}"
+            TAG="$(printf '%s' "$BRANCH" | tr '/' '-')"
 
             # Deploy files are not baked into the image — fetch them from the
             # selected ref. deploy/.env stays local and is never overwritten.
@@ -35,9 +37,9 @@ jobs:
             curl -fsSL "$RAW/deploy/Caddyfile" -o deploy/Caddyfile
             curl -fsSL "$RAW/deploy/docker-compose.prod.yml" -o deploy/docker-compose.prod.yml
 
-            TAG="${{ inputs.build }}"
-            if [ -z "$TAG" ]; then
-              TAG="$(printf '%s' "$BRANCH" | tr '/' '-')-${SHA:0:8}"
+            OVERRIDE="${{ inputs.build }}"
+            if [ -n "$OVERRIDE" ]; then
+              TAG="$OVERRIDE"
             fi
 
             export API_TAG="$TAG"
