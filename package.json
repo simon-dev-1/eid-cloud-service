@@ -14,7 +14,8 @@
     "format": "prettier --write --ignore-unknown './{src,tests}/**/*' ./*",
     "format:check": "prettier . --check --ignore-unknown",
     "db-migrate": "tsx --env-file=.env ./node_modules/.bin/knex migrate:latest --knexfile src/knexfile.ts",
-    "db-migrate-docker": "node ./node_modules/.bin/knex migrate:latest --knexfile dist/knexfile.js"
+    "db-migrate-docker": "node ./node_modules/.bin/knex migrate:latest --knexfile dist/knexfile.js",
+    "generate-openapi": "tsx docs/generate-openapi.ts"
   },
   "keywords": [
     "eid",
@@ -40,6 +41,8 @@
     "pg": "^8.13.0",
     "pino": "^10.0.0",
     "pino-http": "^11.0.0",
+    "swagger-ui-express": "^5.0.1",
+    "yaml": "^2.9.1",
     "zod": "^4.1.0"
   },
   "devDependencies": {
@@ -52,6 +55,8 @@
     "@types/node": "^26.0.0",
     "@types/pg": "^8.11.0",
     "@types/supertest": "^6.0.3",
+    "@types/swagger-jsdoc": "^6.0.4",
+    "@types/swagger-ui-express": "^4.1.8",
     "eslint": "^9.33.0",
     "eslint-plugin-import": "^2.31.0",
     "eslint-plugin-unused-imports": "^4.2.0",
@@ -61,6 +66,7 @@
     "jiti": "^2.5.1",
     "prettier": "^3.5.0",
     "supertest": "^7.1.4",
+    "swagger-jsdoc": "^6.3.0",
     "ts-jest": "^29.4.1",
     "tsx": "^4.20.6",
     "typescript": "~6.0.0",

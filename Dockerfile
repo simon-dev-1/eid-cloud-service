@@ -22,6 +22,9 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY ./package.json ./tsconfig.json ./tsconfig-build.json ./
 COPY ./src ./src
+COPY ./docs ./docs
+# Regenerate the OpenAPI spec so published docs always match the built code.
+RUN npm run generate-openapi
 RUN npm run build
 # ────────────────────────────────────────────────────────────────────────
 
@@ -32,6 +35,7 @@ WORKDIR /app
 COPY --from=builder /app/dist ./dist
 COPY --from=deps-prod /app/node_modules ./node_modules
 COPY --from=builder /app/package.json ./package.json
+COPY --from=builder /app/docs ./docs
 
 RUN mkdir -p /app/storage && chown node:node /app/storage
 

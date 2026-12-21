@@ -81,6 +81,16 @@ an OAuth2 refresh token from the swiyu API self-service portal. That refresh tok
 npm test
 ```
 
+## API documentation
+
+The OpenAPI spec is generated from `@swagger` JSDoc comments in the route files.
+
+- `npm run generate-openapi` — regenerate `docs/openapi-eid-cloud-service.yml`
+- Swagger UI is served at `/docs` when the API runs.
+
+CI regenerates the spec and fails if it drifts from the committed file, and the Docker image
+regenerates it at build time so published docs always match the deployed code.
+
 ## Project structure
 
 ```
