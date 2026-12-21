@@ -24,6 +24,11 @@ jobs:
       - run: npm run lint:check
       - run: npm run format:check
       - run: npm run type-check
+      # Regenerate the OpenAPI spec and fail if it drifts from the committed file.
+      - name: Generate OpenAPI and check for drift
+        run: |
+          npm run generate-openapi
+          git diff --exit-code docs/openapi-eid-cloud-service.yml
       - run: npm test
 
   image:
