@@ -3,10 +3,22 @@ name: Deploy
 on:
   workflow_dispatch:
     inputs:
+      build:
+        description: "Build (image tag) to publish"
+        type: choice
+        required: true
+        default: "latest"
+        options:
+          - latest
+          - docs-swagger-openapi
       branch:
-        description: "Branch to deploy (image tag = branch name with / → -). 'main' deploys 'latest'."
-        required: false
+        description: "Branch to fetch deploy files from (Caddyfile, docker-compose.prod.yml)"
+        type: choice
+        required: true
         default: "main"
+        options:
+          - main
+          - docs/swagger-openapi
 
 jobs:
   deploy:
@@ -22,11 +34,16 @@ jobs:
           script: |
             set -euo pipefail
             cd /opt/eid-cloud
+
+            # Fetch the deploy files (which are not baked into the image) from the
+            # selected branch. deploy/.env stays local and is never overwritten.
             BRANCH="${{ inputs.branch }}"
-            TAG="$(printf '%s' "$BRANCH" | tr '/' '-')"
-            if [ "$BRANCH" = "main" ]; then TAG="latest"; fi
-            export API_TAG="$TAG"
-            export PORTAL_TAG="$TAG"
+            RAW="https://raw.githubusercontent.com/simon-dev-1/eid-cloud-service/$BRANCH"
+            curl -fsSL "$RAW/deploy/Caddyfile" -o deploy/Caddyfile
+            curl -fsSL "$RAW/deploy/docker-compose.prod.yml" -o deploy/docker-compose.prod.yml
+
+            export API_TAG="${{ inputs.build }}"
+            export PORTAL_TAG="${{ inputs.build }}"
             docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env pull
             docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env up -d --remove-orphans
             docker image prune -f
