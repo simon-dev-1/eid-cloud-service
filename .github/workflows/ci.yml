@@ -48,6 +48,11 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Compute deploy tag
+        id: tag
+        run: |
+          BRANCH="$(printf '%s' "${GITHUB_REF_NAME}" | tr '/' '-')"
+          echo "build_tag=${BRANCH}-${GITHUB_SHA::8}" >> "$GITHUB_OUTPUT"
       - uses: docker/metadata-action@v5
         id: meta
         with:
@@ -61,5 +66,16 @@ jobs:
         with:
           context: .
           push: true
-          tags: ${{ steps.meta.outputs.tags }}
+          tags: |
+            ${{ steps.meta.outputs.tags }}
+            ghcr.io/${{ github.repository_owner }}/eid-cloud-api:${{ steps.tag.outputs.build_tag }}
           labels: ${{ steps.meta.outputs.labels }}
+      - name: Emit deploy tag
+        run: |
+          {
+            echo "### Deploy tag (copy me)"
+            echo '```'
+            echo "${{ steps.tag.outputs.build_tag }}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=Deploy tag::${{ steps.tag.outputs.build_tag }}"

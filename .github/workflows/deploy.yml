@@ -3,10 +3,11 @@ name: Deploy
 on:
   workflow_dispatch:
     inputs:
-      branch:
-        description: "Branch to deploy (image tag = branch name with / → -). 'main' deploys 'latest'."
+      build:
+        description: "Optional build tag override. Empty = derive <branch>-<sha> from the selected ref."
+        type: string
         required: false
-        default: "main"
+        default: ""
 
 jobs:
   deploy:
@@ -22,9 +23,23 @@ jobs:
           script: |
             set -euo pipefail
             cd /opt/eid-cloud
-            BRANCH="${{ inputs.branch }}"
-            TAG="$(printf '%s' "$BRANCH" | tr '/' '-')"
-            if [ "$BRANCH" = "main" ]; then TAG="latest"; fi
+
+            # The ref selected in "Run workflow from" provides both the deploy
+            # files source and (when no override is given) the image tag.
+            BRANCH="${{ github.ref_name }}"
+            SHA="${{ github.sha }}"
+
+            # Deploy files are not baked into the image — fetch them from the
+            # selected ref. deploy/.env stays local and is never overwritten.
+            RAW="https://raw.githubusercontent.com/simon-dev-1/eid-cloud-service/$BRANCH"
+            curl -fsSL "$RAW/deploy/Caddyfile" -o deploy/Caddyfile
+            curl -fsSL "$RAW/deploy/docker-compose.prod.yml" -o deploy/docker-compose.prod.yml
+
+            TAG="${{ inputs.build }}"
+            if [ -z "$TAG" ]; then
+              TAG="$(printf '%s' "$BRANCH" | tr '/' '-')-${SHA:0:8}"
+            fi
+
             export API_TAG="$TAG"
             export PORTAL_TAG="$TAG"
             docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env pull
