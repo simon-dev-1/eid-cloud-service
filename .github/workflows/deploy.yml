@@ -33,8 +33,9 @@ jobs:
 
             # Deploy files are not baked into the image — fetch them from the
             # selected ref. deploy/.env stays local and is never overwritten.
+            # The sandbox is single-host (DuckDNS), so use the single-host Caddyfile.
             RAW="https://raw.githubusercontent.com/simon-dev-1/eid-cloud-service/$BRANCH"
-            curl -fsSL "$RAW/deploy/Caddyfile" -o deploy/Caddyfile
+            curl -fsSL "$RAW/deploy/Caddyfile.single-host" -o deploy/Caddyfile
             curl -fsSL "$RAW/deploy/docker-compose.prod.yml" -o deploy/docker-compose.prod.yml
 
             OVERRIDE="${{ inputs.build }}"
