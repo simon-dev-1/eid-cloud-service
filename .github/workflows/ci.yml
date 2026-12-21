@@ -2,7 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # Build/test on every branch so feature branches produce deployable images
+    # tagged with the branch name and commit SHA.
+    branches: ["**"]
     tags: ["v*"]
   pull_request:
 
