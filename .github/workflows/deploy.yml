@@ -4,21 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       build:
-        description: "Build (image tag) to publish"
-        type: choice
+        description: "Build tag to publish (paste from CI, e.g. docs-swagger-openapi-a1b2c3d4; or 'latest')"
+        type: string
         required: true
         default: "latest"
-        options:
-          - latest
-          - docs-swagger-openapi
       branch:
         description: "Branch to fetch deploy files from (Caddyfile, docker-compose.prod.yml)"
-        type: choice
+        type: string
         required: true
         default: "main"
-        options:
-          - main
-          - docs/swagger-openapi
 
 jobs:
   deploy:
