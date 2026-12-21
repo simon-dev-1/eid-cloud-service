@@ -132,6 +132,14 @@ export const apiDefinitionEidCloudService = {
           },
         },
       },
+      externalServiceError: {
+        description: 'Upstream swiyu verifier is unreachable or returned an error',
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/ErrorResponse' },
+          },
+        },
+      },
       payloadTooLarge: {
         description: 'Upload exceeds the configured size limit',
         content: {

@@ -32,6 +32,7 @@ WORKDIR /app
 COPY --from=builder /app/dist ./dist
 COPY --from=deps-prod /app/node_modules ./node_modules
 COPY --from=builder /app/package.json ./package.json
+COPY ./docs ./docs
 
 RUN mkdir -p /app/storage && chown node:node /app/storage
 

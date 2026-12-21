@@ -130,6 +130,12 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
+    externalServiceError:
+      description: Upstream swiyu verifier is unreachable or returned an error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
     payloadTooLarge:
       description: Upload exceeds the configured size limit
       content:
@@ -154,4 +160,248 @@ components:
       in: cookie
       name: eid_session
       description: HMAC-signed httpOnly session cookie issued after a successful eID unlock
-paths: {}
+paths:
+  /status:
+    get:
+      summary: Liveness probe
+      tags:
+        - Health
+      responses:
+        "200":
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+  /health:
+    get:
+      summary: Health probe
+      tags:
+        - Health
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+  /ready:
+    get:
+      summary: Readiness probe
+      tags:
+        - Health
+      description: Checks database connectivity.
+      responses:
+        "200":
+          description: Database reachable
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+        "503":
+          description: Database unreachable
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: unavailable
+  /api/v1/session/logout:
+    post:
+      summary: Log out and clear the session cookie
+      tags:
+        - Session
+      description: >
+        Clears the httpOnly `eid_session` cookie. The session token is
+        stateless, so "logout" simply tells the browser to drop it.
+      responses:
+        "204":
+          description: Session cookie cleared
+          headers:
+            Set-Cookie:
+              description: "`eid_session` cleared with an expired `Max-Age`"
+              schema:
+                type: string
+        "403":
+          $ref: "#/components/responses/forbidden"
+  /api/v1/verifications:
+    post:
+      summary: Create an eID verification
+      tags:
+        - Verifications
+      description: >
+        Starts a swiyu eID verification and returns a deeplink to render as a QR
+        code in the wallet.
+      responses:
+        "201":
+          description: Verification created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateVerificationResponse"
+        "403":
+          $ref: "#/components/responses/forbidden"
+        "429":
+          $ref: "#/components/responses/tooManyRequests"
+        "502":
+          $ref: "#/components/responses/externalServiceError"
+  /api/v1/verifications/{id}:
+    get:
+      summary: Poll an eID verification
+      tags:
+        - Verifications
+      description: >
+        Returns the current verification state. On `SUCCESS` the response also
+        sets the httpOnly `eid_session` cookie and returns the vault id and
+        master key.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Verification id returned when the verification was created
+      responses:
+        "200":
+          description: Verification state
+          headers:
+            Set-Cookie:
+              description: Set on `SUCCESS` — the httpOnly `eid_session` session cookie
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PollVerificationResponse"
+        "400":
+          $ref: "#/components/responses/validationError"
+        "502":
+          $ref: "#/components/responses/externalServiceError"
+  /api/v1/files:
+    post:
+      summary: Upload a file to the vault
+      tags:
+        - Files
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: File to upload
+      responses:
+        "201":
+          description: File uploaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileDto"
+        "400":
+          $ref: "#/components/responses/badRequest"
+        "401":
+          $ref: "#/components/responses/unauthorized"
+        "403":
+          $ref: "#/components/responses/forbidden"
+        "413":
+          $ref: "#/components/responses/payloadTooLarge"
+        "429":
+          $ref: "#/components/responses/tooManyRequests"
+    get:
+      summary: List vault files
+      tags:
+        - Files
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Files in the authenticated vault
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FileDto"
+        "401":
+          $ref: "#/components/responses/unauthorized"
+  /api/v1/files/{id}:
+    get:
+      summary: Download a vault file
+      tags:
+        - Files
+      security:
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: File id
+      responses:
+        "200":
+          description: File content
+          headers:
+            Content-Disposition:
+              description: "`attachment` with the original file name"
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/validationError"
+        "401":
+          $ref: "#/components/responses/unauthorized"
+        "404":
+          $ref: "#/components/responses/notFound"
+    delete:
+      summary: Delete a vault file
+      tags:
+        - Files
+      security:
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: File id
+      responses:
+        "204":
+          description: File deleted
+        "400":
+          $ref: "#/components/responses/validationError"
+        "401":
+          $ref: "#/components/responses/unauthorized"
+        "403":
+          $ref: "#/components/responses/forbidden"
+        "404":
+          $ref: "#/components/responses/notFound"
